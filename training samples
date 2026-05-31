@@ -1,0 +1,48 @@
+import json
+import re
+
+INPUT_FILE = "/content/law_dataset_25k_rows.txt"
+OUTPUT_FILE = "/content/indian_law_cleaned.jsonl"
+
+def clean_text(text):
+    text = re.sub(r'\s+', ' ', text)
+    text = re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', text)
+    return text.strip()
+
+cleaned = []
+
+with open(INPUT_FILE, "r", encoding="utf-8") as f:
+    raw = f.read()
+
+data = json.loads(raw)
+
+for row in data:
+    instruction = clean_text(row.get("Instruction", ""))
+    response = clean_text(row.get("Response", ""))
+
+    # Skip broken / empty entries
+    if len(instruction) < 10 or len(response) < 20:
+        continue
+
+    cleaned.append({
+        "messages": [
+            {
+                "role": "system",
+                "content": "You are an Indian legal assistant. Answer strictly based on Indian law."
+            },
+            {
+                "role": "user",
+                "content": instruction
+            },
+            {
+                "role": "assistant",
+                "content": response
+            }
+        ]
+    })
+
+with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
+    for row in cleaned:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+print("Total training samples:", len(cleaned))
